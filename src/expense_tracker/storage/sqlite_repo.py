@@ -2,7 +2,7 @@
 
 import os
 import sqlite3
-from collections.abc import Generator
+from collections.abc import Generator, Iterable
 from contextlib import contextmanager
 from datetime import date
 from decimal import Decimal
@@ -72,6 +72,24 @@ class SQLiteTransactionRepository:
                 ),
             )
             conn.commit()
+
+    def add_many(self, transactions: Iterable[Transaction]) -> int:
+        """Stream inserts in one transaction, rolling back on failure."""
+        count = 0
+        with self._get_connection() as conn, conn:
+            for tx in transactions:
+                conn.execute(
+                    "INSERT INTO transactions VALUES (?, ?, ?, ?, ?)",
+                    (
+                        tx.id,
+                        str(tx.amount),
+                        tx.category,
+                        tx.date.isoformat(),
+                        int(tx.is_income),
+                    ),
+                )
+                count += 1
+        return count
 
     def get_all(self) -> list[Transaction]:
         """Return every stored transaction."""
@@ -194,10 +212,18 @@ class SQLiteBudgetRepository:
     @contextmanager
     def _get_connection(self) -> Generator[sqlite3.Connection, None, None]:
         """Yield a connection, creating one if needed."""
-        if self._conn is None:
-            self._conn = sqlite3.connect(self._db_path)
-            self._conn.row_factory = sqlite3.Row
-        yield self._conn
+        if self._db_path == ":memory:":
+            if self._conn is None:
+                self._conn = sqlite3.connect(self._db_path)
+                self._conn.row_factory = sqlite3.Row
+            yield self._conn
+            return
+        conn = sqlite3.connect(self._db_path)
+        conn.row_factory = sqlite3.Row
+        try:
+            yield conn
+        finally:
+            conn.close()
 
     def add(self, budget: Budget) -> None:
         """Add or replace a budget."""

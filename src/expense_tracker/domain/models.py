@@ -26,7 +26,7 @@ class Transaction:
 
     def __post_init__(self) -> None:
         """Validate invariants right after the object is created."""
-        if self.amount <= Decimal("0"):
+        if not self.amount.is_finite() or self.amount <= Decimal("0"):
             raise InvalidAmountError(
                 f"Amount must be strictly positive, got {self.amount}"
             )
@@ -60,7 +60,7 @@ class Budget:
         """Validate invariants right after the object is created."""
         if not self.category or not self.category.strip():
             raise ValueError("Category cannot be empty")
-        if self.limit <= Decimal("0"):
+        if not self.limit.is_finite() or self.limit <= Decimal("0"):
             raise InvalidAmountError(
                 f"Budget limit must be strictly positive, got {self.limit}"
             )

@@ -1,5 +1,6 @@
 """Storage protocols: contracts implemented by concrete repositories."""
 
+from collections.abc import Iterable
 from datetime import date
 from typing import Protocol
 
@@ -14,6 +15,8 @@ class TransactionRepository(Protocol):
     """
 
     def add(self, transaction: Transaction) -> None: ...
+
+    def add_many(self, transactions: Iterable[Transaction]) -> int: ...
 
     def get_all(self) -> list[Transaction]: ...
 

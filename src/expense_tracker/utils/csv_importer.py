@@ -30,7 +30,10 @@ def parse_csv_transactions(file: TextIO) -> Generator[Transaction, None, None]:
         try:
             amount = Decimal(row["amount"])
             tx_date = date.fromisoformat(row["date"])
-            is_income = row["is_income"].strip().lower() in ("true", "1", "yes")
+            flag = row["is_income"].strip().lower()
+            if flag not in ("true", "1", "yes", "false", "0", "no"):
+                raise ValueError("Invalid is_income value")
+            is_income = flag in ("true", "1", "yes")
             category = row["category"].strip()
             yield Transaction(
                 amount=amount,
@@ -38,7 +41,14 @@ def parse_csv_transactions(file: TextIO) -> Generator[Transaction, None, None]:
                 date=tx_date,
                 is_income=is_income,
             )
-        except (InvalidOperation, ValueError, KeyError, InvalidAmountError) as exc:
+        except (
+            InvalidOperation,
+            ValueError,
+            KeyError,
+            TypeError,
+            AttributeError,
+            InvalidAmountError,
+        ) as exc:
             logger.warning("Skipping invalid row %d: %s. Reason: %s", row_num, row, exc)
             continue
 
