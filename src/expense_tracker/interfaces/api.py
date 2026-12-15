@@ -28,6 +28,7 @@ async def invalid_input(request: Request, exc: Exception) -> JSONResponse:
     """Translate invalid domain input into an HTTP client error."""
     return JSONResponse(status_code=400, content={"detail": str(exc)})
 
+
 # Lazy service: created only when first request arrives, not on import.
 _service: ExpenseService | None = None
 
@@ -196,14 +197,18 @@ def update_transaction(
         raise HTTPException(status_code=404, detail="Transaction not found")
 
     try:
-        amount = Decimal(update.amount) if update.amount is not None else existing.amount
+        amount = (
+            Decimal(update.amount) if update.amount is not None else existing.amount
+        )
     except InvalidOperation as exc:
         raise HTTPException(
             status_code=400, detail=f"Invalid amount: {update.amount}"
         ) from exc
 
     category = update.category if update.category is not None else existing.category
-    tx_date = date.fromisoformat(update.date) if update.date is not None else existing.date
+    tx_date = (
+        date.fromisoformat(update.date) if update.date is not None else existing.date
+    )
     is_income = update.is_income if update.is_income is not None else existing.is_income
 
     updated = Transaction(

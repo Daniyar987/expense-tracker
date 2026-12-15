@@ -41,8 +41,14 @@ def parse_csv_transactions(file: TextIO) -> Generator[Transaction, None, None]:
                 date=tx_date,
                 is_income=is_income,
             )
-        except (InvalidOperation, ValueError, KeyError, TypeError,
-                AttributeError, InvalidAmountError) as exc:
+        except (
+            InvalidOperation,
+            ValueError,
+            KeyError,
+            TypeError,
+            AttributeError,
+            InvalidAmountError,
+        ) as exc:
             logger.warning("Skipping invalid row %d: %s. Reason: %s", row_num, row, exc)
             continue
 

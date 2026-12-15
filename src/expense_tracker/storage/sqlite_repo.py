@@ -80,8 +80,13 @@ class SQLiteTransactionRepository:
             for tx in transactions:
                 conn.execute(
                     "INSERT INTO transactions VALUES (?, ?, ?, ?, ?)",
-                    (tx.id, str(tx.amount), tx.category, tx.date.isoformat(),
-                     int(tx.is_income)),
+                    (
+                        tx.id,
+                        str(tx.amount),
+                        tx.category,
+                        tx.date.isoformat(),
+                        int(tx.is_income),
+                    ),
                 )
                 count += 1
         return count
