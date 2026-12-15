@@ -17,7 +17,7 @@ from expense_tracker.storage.sqlite_repo import (
     get_db_path,
 )
 from expense_tracker.utils.csv_exporter import export_transactions_to_csv
-from expense_tracker.utils.csv_importer import import_csv_safely
+from expense_tracker.utils.csv_importer import parse_csv_transactions
 from expense_tracker.utils.logging_config import setup_logging
 
 logger = logging.getLogger(__name__)
@@ -191,16 +191,9 @@ def _handle_report(service: ExpenseService, args: argparse.Namespace) -> None:
 
 def _handle_import(service: ExpenseService, args: argparse.Namespace) -> None:
     with open(args.file, encoding="utf-8") as handle:
-        transactions = import_csv_safely(handle)
-    for tx in transactions:
-        service.add_transaction(
-            amount=tx.amount,
-            category=tx.category,
-            transaction_date=tx.date,
-            is_income=tx.is_income,
-        )
-    logger.info("Imported %d transactions", len(transactions))
-    print(f"Imported {len(transactions)} transactions.")
+        count = service.import_transactions(parse_csv_transactions(handle))
+    logger.info("Imported %d transactions", count)
+    print(f"Imported {count} transactions.")
 
 
 def _handle_export(service: ExpenseService, args: argparse.Namespace) -> None:

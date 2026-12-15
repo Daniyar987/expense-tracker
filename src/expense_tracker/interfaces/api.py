@@ -4,7 +4,8 @@ import logging
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from expense_tracker.application.service import ExpenseService
@@ -19,6 +20,13 @@ from expense_tracker.utils.logging_config import setup_logging
 logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Expense Tracker API", version="1.0.0")
+
+
+@app.exception_handler(ValueError)
+@app.exception_handler(ExpenseTrackerError)
+async def invalid_input(request: Request, exc: Exception) -> JSONResponse:
+    """Translate invalid domain input into an HTTP client error."""
+    return JSONResponse(status_code=400, content={"detail": str(exc)})
 
 # Lazy service: created only when first request arrives, not on import.
 _service: ExpenseService | None = None
@@ -188,14 +196,14 @@ def update_transaction(
         raise HTTPException(status_code=404, detail="Transaction not found")
 
     try:
-        amount = Decimal(update.amount) if update.amount else existing.amount
+        amount = Decimal(update.amount) if update.amount is not None else existing.amount
     except InvalidOperation as exc:
         raise HTTPException(
             status_code=400, detail=f"Invalid amount: {update.amount}"
         ) from exc
 
-    category = update.category if update.category else existing.category
-    tx_date = date.fromisoformat(update.date) if update.date else existing.date
+    category = update.category if update.category is not None else existing.category
+    tx_date = date.fromisoformat(update.date) if update.date is not None else existing.date
     is_income = update.is_income if update.is_income is not None else existing.is_income
 
     updated = Transaction(

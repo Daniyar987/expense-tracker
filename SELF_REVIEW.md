@@ -31,3 +31,10 @@
 - [x] ruff check passes
 - [x] ruff format passes
 - [x] README updated
+
+## Audit fixes
+- File-backed budget connections are opened per operation.
+- CLI CSV import streams valid rows in a single database transaction.
+- Invalid flags, missing fields and non-finite amounts are rejected.
+- API validation errors return HTTP 400.
+- Verification: 44 pytest tests passed using installed dependencies. Ruff, mypy and lockfile installation were not verified in this environment.

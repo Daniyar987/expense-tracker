@@ -109,7 +109,7 @@ Command: `uv run python profiling/profile_csv.py`
   - Memory: O(1) during parsing (generator), ~5 MB for final list
   - Hottest function: `Transaction.__post_init__` (validation)
 
-**Conclusion**: Generator-based CSV import processes 50,000 rows efficiently. Memory stays low because we parse lazily with `yield`, and only materialize the list at the end for atomicity. No optimization needed.
+**Conclusion**: Generator-based CSV import processes 50,000 rows efficiently. Memory stays low because we parse lazily with `yield`, and the profiling helper materializes a list, but the CLI streams valid rows into a single SQLite transaction. Invalid rows are skipped; database failures roll back the entire batch.
 
 ## Limitations
 

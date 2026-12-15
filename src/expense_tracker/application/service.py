@@ -1,5 +1,6 @@
 """Application service: the business logic shared by CLI and API."""
 
+from collections.abc import Iterable
 from datetime import date
 from decimal import Decimal
 
@@ -38,6 +39,10 @@ class ExpenseService:
         )
         self._transaction_repository.add(transaction)
         return transaction
+
+    def import_transactions(self, transactions: Iterable[Transaction]) -> int:
+        """Persist valid imported rows atomically."""
+        return self._transaction_repository.add_many(transactions)
 
     def get_all_transactions(self) -> list[Transaction]:
         """Return all transactions."""
