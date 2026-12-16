@@ -4,7 +4,7 @@ from collections.abc import Iterable
 from datetime import date
 from typing import Protocol
 
-from expense_tracker.domain.models import Budget, Transaction
+from expense_tracker.domain.models import Budget, Category, Transaction
 
 
 class TransactionRepository(Protocol):
@@ -47,3 +47,11 @@ class BudgetRepository(Protocol):
     def get_all_by_month(self, month: str) -> list[Budget]: ...
 
     def delete(self, category: str, month: str) -> None: ...
+
+
+class CategoryRepository(Protocol):
+    def add(self, category: Category) -> None: ...
+
+    def get_all(self) -> list[Category]: ...
+
+    def delete(self, name: str) -> None: ...

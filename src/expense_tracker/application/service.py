@@ -4,8 +4,12 @@ from collections.abc import Iterable
 from datetime import date
 from decimal import Decimal
 
-from expense_tracker.domain.models import Budget, Transaction
-from expense_tracker.storage.protocols import BudgetRepository, TransactionRepository
+from expense_tracker.domain.models import Budget, Category, Transaction
+from expense_tracker.storage.protocols import (
+    BudgetRepository,
+    CategoryRepository,
+    TransactionRepository,
+)
 
 
 class ExpenseService:
@@ -18,10 +22,28 @@ class ExpenseService:
         self,
         transaction_repository: TransactionRepository,
         budget_repository: BudgetRepository,
+        category_repository: CategoryRepository | None = None,
     ) -> None:
         """Initialize the service with repositories."""
         self._transaction_repository = transaction_repository
         self._budget_repository = budget_repository
+        self._category_repository = category_repository
+
+    def _categories(self) -> CategoryRepository:
+        if self._category_repository is None:
+            raise ValueError("Category repository is not configured")
+        return self._category_repository
+
+    def add_category(self, name: str) -> Category:
+        category = Category(name)
+        self._categories().add(category)
+        return category
+
+    def list_categories(self) -> list[Category]:
+        return self._categories().get_all()
+
+    def delete_category(self, name: str) -> None:
+        self._categories().delete(name)
 
     def add_transaction(
         self,

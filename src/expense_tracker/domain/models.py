@@ -75,3 +75,14 @@ class Budget:
             raise ValueError(f"Month must be between 01 and 12, got {month:02d}")
         if year < 1:
             raise ValueError(f"Year must be positive, got {year}")
+
+
+@dataclass(frozen=True)
+class Category:
+    """A named transaction or budget category."""
+
+    name: str
+
+    def __post_init__(self) -> None:
+        if not self.name.strip():
+            raise ValueError("Category cannot be empty")

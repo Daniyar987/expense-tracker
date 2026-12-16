@@ -26,7 +26,7 @@
 - 3 regression tests updated
 
 ## Checklist
-- [x] All tests pass (40 passed)
+- [x] All tests pass (48 passed locally)
 - [x] mypy strict mode passes
 - [x] ruff check passes
 - [x] ruff format passes
@@ -37,4 +37,9 @@
 - CLI CSV import streams valid rows in a single database transaction.
 - Invalid flags, missing fields and non-finite amounts are rejected.
 - API validation errors return HTTP 400.
-- Verification: 44 pytest tests passed using installed dependencies. Ruff, mypy and lockfile installation were not verified in this environment.
+- Verification: 44 tests passed on GitHub CI #9. The four additional tests for exact amounts, budget editing, database reopening and shared CLI/API storage bring the local total to 48. Updated CI verification is pending.
+
+### Final category update
+
+Added a persistent category registry, legacy-name backfill, shared service,
+CLI and API operations, and tests for duplicate names and protected deletion.

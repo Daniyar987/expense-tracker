@@ -8,7 +8,7 @@ from datetime import date
 from decimal import Decimal
 
 from expense_tracker.domain.exceptions import ExpenseTrackerError
-from expense_tracker.domain.models import Budget, Transaction
+from expense_tracker.domain.models import Budget, Category, Transaction
 
 DEFAULT_DB_PATH = "expenses.db"
 
@@ -16,6 +16,63 @@ DEFAULT_DB_PATH = "expenses.db"
 def get_db_path() -> str:
     """Database path from the environment, never hard-coded secrets."""
     return os.environ.get("EXPENSE_DB_PATH", DEFAULT_DB_PATH)
+
+
+def _init_categories(conn: sqlite3.Connection, table: str) -> None:
+    """Backfill legacy names and register names on every write."""
+    conn.execute("CREATE TABLE IF NOT EXISTS categories (name TEXT PRIMARY KEY)")
+    if table not in ("transactions", "budgets"):
+        raise ValueError("Invalid category source")
+    conn.execute(
+        f"INSERT OR IGNORE INTO categories SELECT DISTINCT category FROM {table}"
+    )
+    for event in ("INSERT", "UPDATE"):
+        conn.execute(
+            f"CREATE TRIGGER IF NOT EXISTS {table}_category_{event.lower()} "
+            f"AFTER {event} ON {table} BEGIN "
+            "INSERT OR IGNORE INTO categories VALUES (NEW.category); END"
+        )
+
+
+class SQLiteCategoryRepository:
+    """Manage categories in the shared file database."""
+
+    def __init__(self, db_path: str) -> None:
+        self.db_path = db_path
+
+    @contextmanager
+    def _connection(self) -> Generator[sqlite3.Connection, None, None]:
+        conn = sqlite3.connect(self.db_path)
+        try:
+            with conn:
+                yield conn
+        finally:
+            conn.close()
+
+    def add(self, category: Category) -> None:
+        with self._connection() as conn:
+            try:
+                conn.execute("INSERT INTO categories VALUES (?)", (category.name,))
+            except sqlite3.IntegrityError as exc:
+                raise ExpenseTrackerError("Category already exists") from exc
+
+    def get_all(self) -> list[Category]:
+        with self._connection() as conn:
+            rows = conn.execute("SELECT name FROM categories ORDER BY name")
+            return [Category(row[0]) for row in rows]
+
+    def delete(self, name: str) -> None:
+        with self._connection() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            for table in ("transactions", "budgets"):
+                row = conn.execute(
+                    f"SELECT 1 FROM {table} WHERE category = ? LIMIT 1", (name,)
+                ).fetchone()
+                if row is not None:
+                    raise ExpenseTrackerError("Category is in use")
+            cursor = conn.execute("DELETE FROM categories WHERE name = ?", (name,))
+            if cursor.rowcount == 0:
+                raise ExpenseTrackerError("Category not found")
 
 
 class SQLiteTransactionRepository:
@@ -43,6 +100,7 @@ class SQLiteTransactionRepository:
                 )
                 """
             )
+            _init_categories(conn, "transactions")
             conn.commit()
 
     @contextmanager
@@ -207,6 +265,7 @@ class SQLiteBudgetRepository:
                     UNIQUE(category, month)
                 )
             """)
+            _init_categories(conn, "budgets")
             conn.commit()
 
     @contextmanager
