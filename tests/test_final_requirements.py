@@ -60,9 +60,7 @@ def test_cli_and_api_share_database(tmp_path: Path, monkeypatch: MonkeyPatch) ->
         assert response.status_code == 200
         assert len(response.json()) == 1
         assert Decimal(str(response.json()[0]["amount"])) == Decimal("12.34")
-        response = client.post(
-            "/transactions", json={"amount": "5", "category": "Bus"}
-        )
+        response = client.post("/transactions", json={"amount": "5", "category": "Bus"})
         assert response.status_code == 200
     result = run_cli(["list"], path)
     assert result.returncode == 0, result.stderr
