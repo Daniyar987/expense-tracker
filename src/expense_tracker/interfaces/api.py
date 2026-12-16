@@ -4,7 +4,7 @@ import logging
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Body, FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -16,11 +16,12 @@ from expense_tracker.storage.sqlite_repo import (
     SQLiteTransactionRepository,
     get_db_path,
 )
+from expense_tracker.utils.csv_exporter import export_transactions_to_csv
 from expense_tracker.utils.logging_config import setup_logging
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Expense Tracker API", version="1.0.0")
+app = FastAPI(title="Expense Tracker API", version="2.2.0")
 
 
 @app.exception_handler(ValueError)
@@ -177,6 +178,24 @@ def get_report(
         ReportOut(category=cat, total=str(total))
         for cat, total in sorted(report.items())
     ]
+
+
+@app.post("/csv/import")
+def import_csv(content: bytes = Body(media_type="text/csv")) -> dict[str, int]:
+    """Import a raw UTF-8 CSV request body; repeated files import zero rows."""
+    count = get_service().import_csv(content)
+    logger.info("Imported %d transactions", count)
+    return {"imported": count}
+
+
+@app.get("/csv/export", response_class=Response)
+def export_csv(from_date: date | None = None, to_date: date | None = None) -> Response:
+    transactions = get_service().get_transactions_by_date_range(from_date, to_date)
+    return Response(
+        content=export_transactions_to_csv(transactions),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="transactions.csv"'},
+    )
 
 
 @app.delete("/transactions/{transaction_id}")

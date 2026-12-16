@@ -100,6 +100,9 @@ class SQLiteTransactionRepository:
                 )
                 """
             )
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS csv_imports (digest TEXT PRIMARY KEY)"
+            )
             _init_categories(conn, "transactions")
             conn.commit()
 
@@ -131,10 +134,18 @@ class SQLiteTransactionRepository:
             )
             conn.commit()
 
-    def add_many(self, transactions: Iterable[Transaction]) -> int:
+    def add_many(
+        self, transactions: Iterable[Transaction], digest: str | None = None
+    ) -> int:
         """Stream inserts in one transaction, rolling back on failure."""
         count = 0
         with self._get_connection() as conn, conn:
+            if digest is not None:
+                cursor = conn.execute(
+                    "INSERT OR IGNORE INTO csv_imports VALUES (?)", (digest,)
+                )
+                if cursor.rowcount == 0:
+                    return 0
             for tx in transactions:
                 conn.execute(
                     "INSERT INTO transactions VALUES (?, ?, ?, ?, ?)",

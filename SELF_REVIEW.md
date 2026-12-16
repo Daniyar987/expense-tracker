@@ -26,7 +26,7 @@
 - 3 regression tests updated
 
 ## Checklist
-- [x] All tests pass (48 passed locally)
+- [x] All tests pass (55 passed locally for v2.2.0 candidate)
 - [x] mypy strict mode passes
 - [x] ruff check passes
 - [x] ruff format passes
@@ -37,9 +37,17 @@
 - CLI CSV import streams valid rows in a single database transaction.
 - Invalid flags, missing fields and non-finite amounts are rejected.
 - API validation errors return HTTP 400.
-- Verification: 44 tests passed on GitHub CI #9. The four additional tests for exact amounts, budget editing, database reopening and shared CLI/API storage bring the local total to 48. Updated CI verification is pending.
+- Verification: 44 tests passed on GitHub CI #9. The four additional tests for exact amounts, budget editing, database reopening and shared CLI/API storage bring the local total to 48. CI #12 succeeded for v2.1.0; v2.2.0 CI verification is pending.
 
 ### Final category update
 
 Added a persistent category registry, legacy-name backfill, shared service,
 CLI and API operations, and tests for duplicate names and protected deletion.
+
+## v2.2.0 update
+
+- Shared CSV import service with persistent exact-file SHA-256 deduplication.
+- Raw CSV import and downloadable CSV export in REST API.
+- Invalid headers rejected; invalid rows skipped without logging row contents.
+- File digest and valid rows committed atomically; legacy imports are not tracked.
+- Version metadata aligned with the proposed release.

@@ -26,6 +26,9 @@ def parse_csv_transactions(file: TextIO) -> Generator[Transaction, None, None]:
     Invalid rows are skipped and logged.
     """
     reader = csv.DictReader(file)
+    required = {"amount", "category", "date", "is_income"}
+    if not required.issubset(reader.fieldnames or []):
+        raise ValueError("CSV is missing required columns")
     for row_num, row in enumerate(reader, start=2):
         try:
             amount = Decimal(row["amount"])
@@ -49,7 +52,9 @@ def parse_csv_transactions(file: TextIO) -> Generator[Transaction, None, None]:
             AttributeError,
             InvalidAmountError,
         ) as exc:
-            logger.warning("Skipping invalid row %d: %s. Reason: %s", row_num, row, exc)
+            logger.warning(
+                "Skipping invalid CSV row %d (%s)", row_num, type(exc).__name__
+            )
             continue
 
 
