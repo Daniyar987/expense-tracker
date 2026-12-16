@@ -103,13 +103,9 @@ curl -X POST http://localhost:8000/budgets \
 
 Command: `uv run python profiling/profile_csv.py`
 
-- **Data size**: 50,000 rows, ~1.67 MB
-- **Results**:
-  - Total time: ~0.753 seconds
-  - Memory: O(1) during parsing (generator), ~5 MB for final list
-  - Hottest function: `Transaction.__post_init__` (validation)
-
-**Conclusion**: Generator-based CSV import processes 50,000 rows efficiently. Memory stays low because we parse lazily with `yield`, and the profiling helper materializes a list, but the CLI streams valid rows into a single SQLite transaction. Invalid rows are skipped; database failures roll back the entire batch.
+- **Data size**: 50,000 rows, 1.62 MiB.
+- **Measured result**: 50,000 rows committed in 0.877 seconds with cProfile (local Python 3.13 run; timing varies by machine).
+- **Conclusion**: CSV parsing and SQLite insertion are measured together. Valid rows are streamed into a single transaction; invalid rows are skipped and database failures roll back the batch. Memory was not measured.
 
 ## Limitations
 
@@ -160,3 +156,18 @@ repository.add(tx)
 # tx remains the same object (immutable, safe)
 assert tx.amount == Decimal("100")  # Cannot be accidentally modified
 ```
+### Category management
+
+Categories are registered automatically when transactions or budgets are saved.
+Existing database names are backfilled on startup. Explicit category creation,
+listing and deletion are available through both interfaces:
+
+```bash
+uv run expense-cli category add Food
+uv run expense-cli category list
+uv run expense-cli category delete Food
+```
+
+REST: `POST /categories` with `{"name":"Food"}`, `GET /categories`, and
+`DELETE /categories/Food`. Duplicate names and deletion of categories referenced
+by transactions or budgets are rejected. Existing financial records are retained.

@@ -13,6 +13,7 @@ from expense_tracker.domain.exceptions import (
 )
 from expense_tracker.domain.models import Transaction
 from expense_tracker.storage.sqlite_repo import (
+    SQLiteCategoryRepository,
     SQLiteTransactionRepository,
     get_db_path,
 )
@@ -98,6 +99,12 @@ def build_parser() -> argparse.ArgumentParser:
     budget_delete_p.add_argument("--category", required=True, help="Category name")
     budget_delete_p.add_argument("--month", required=True, help="Month (YYYY-MM)")
 
+    category_p = sub.add_parser("category", help="Manage categories")
+    category_sub = category_p.add_subparsers(dest="category_command", required=True)
+    category_sub.add_parser("add").add_argument("name")
+    category_sub.add_parser("list")
+    category_sub.add_parser("delete").add_argument("name")
+
     return parser
 
 
@@ -112,6 +119,7 @@ def main() -> None:
     service = ExpenseService(
         SQLiteTransactionRepository(get_db_path()),
         SQLiteBudgetRepository(get_db_path()),
+        SQLiteCategoryRepository(get_db_path()),
     )
 
     try:
@@ -129,6 +137,14 @@ def main() -> None:
             _handle_delete(service, args)
         elif args.command == "edit":
             _handle_edit(service, args)
+        elif args.command == "category":
+            if args.category_command == "add":
+                print(service.add_category(args.name).name)
+            elif args.category_command == "delete":
+                service.delete_category(args.name)
+            else:
+                for category in service.list_categories():
+                    print(category.name)
         elif args.command == "budget":
             _handle_budget(service, args)
     except ExpenseTrackerError as exc:

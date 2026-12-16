@@ -12,6 +12,7 @@ from expense_tracker.application.service import ExpenseService
 from expense_tracker.domain.exceptions import ExpenseTrackerError
 from expense_tracker.domain.models import Transaction
 from expense_tracker.storage.sqlite_repo import (
+    SQLiteCategoryRepository,
     SQLiteTransactionRepository,
     get_db_path,
 )
@@ -43,6 +44,7 @@ def get_service() -> ExpenseService:
         _service = ExpenseService(
             SQLiteTransactionRepository(get_db_path()),
             SQLiteBudgetRepository(get_db_path()),
+            SQLiteCategoryRepository(get_db_path()),
         )
     return _service
 
@@ -295,3 +297,24 @@ def delete_budget(category: str, month: str) -> dict[str, str]:
 
     get_service()._budget_repository.delete(category, month)
     return {"status": "deleted", "category": category, "month": month}
+
+
+class CategoryCreate(BaseModel):
+    name: str
+
+
+@app.post("/categories", status_code=201)
+def create_category(data: CategoryCreate) -> dict[str, str]:
+    category = get_service().add_category(data.name)
+    return {"name": category.name}
+
+
+@app.get("/categories")
+def list_categories() -> list[dict[str, str]]:
+    return [{"name": category.name} for category in get_service().list_categories()]
+
+
+@app.delete("/categories/{name}")
+def delete_category(name: str) -> dict[str, str]:
+    get_service().delete_category(name)
+    return {"name": name}
