@@ -126,7 +126,7 @@ Command: `uv run python profiling/profile_csv.py`
 - **Testing and debugging** — `tests/`: unit, integration, E2E, regression test for CSV import.
 - **Logging** — `utils/logging_config.py`, logging in CLI and API, separate from stdout.
 - **Profiling** — `profiling/profile_csv.py`: `cProfile` measurement with conclusion.
-- **Git** — Release history (`v2.1.0` and the proposed `v2.2.0`), feature branches, reviewed pull requests, self-review in `SELF_REVIEW.md`.
+- **Git** — Release history (`v2.1.0` and the `v2.2.0` release candidate), feature branches, reviewed pull requests, self-review in `SELF_REVIEW.md`.
 
 ## Bug Investigation
 
@@ -191,3 +191,7 @@ new batch; overlapping or edited files can still create duplicates. Files
 imported before this upgrade have no digest history. Deleting transactions
 does not reset import history. This is file-level, not transaction-level
 deduplication. The full file is buffered in memory; use trusted local files.
+
+## Final release candidate verification
+
+GitHub Actions verified **60 passing tests in 3.12 seconds** on Python 3.13.18 (pytest 9.2.0). The final audit covers legacy database migration, CLI category lifecycle and protected deletion, failed CSV import retry, and legitimate identical CSV rows. One Starlette TestClient deprecation warning remains; it does not fail the tests. Final verification on `main` is required before tagging v2.2.0.
