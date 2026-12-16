@@ -65,8 +65,8 @@ def test_csv_import_mixed_valid_and_invalid() -> None:
     assert "Transport" in categories
 
 
-def test_csv_import_same_file_twice() -> None:
-    """Importing the same file twice creates separate transactions."""
+def test_csv_parser_generates_fresh_ids() -> None:
+    """Parsing creates fresh objects; deduplication is in the service."""
     csv_data = "id,amount,category,date,is_income\n,500,Food,2024-01-15,False\n"
 
     transactions1 = import_csv_safely(io.StringIO(csv_data))

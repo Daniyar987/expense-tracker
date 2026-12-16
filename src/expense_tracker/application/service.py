@@ -1,5 +1,7 @@
 """Application service: the business logic shared by CLI and API."""
 
+import hashlib
+import io
 from collections.abc import Iterable
 from datetime import date
 from decimal import Decimal
@@ -10,6 +12,7 @@ from expense_tracker.storage.protocols import (
     CategoryRepository,
     TransactionRepository,
 )
+from expense_tracker.utils.csv_importer import parse_csv_transactions
 
 
 class ExpenseService:
@@ -65,6 +68,14 @@ class ExpenseService:
     def import_transactions(self, transactions: Iterable[Transaction]) -> int:
         """Persist valid imported rows atomically."""
         return self._transaction_repository.add_many(transactions)
+
+    def import_csv(self, content: bytes) -> int:
+        """Import a UTF-8 CSV once per database, using its exact byte digest."""
+        digest = hashlib.sha256(content).hexdigest()
+        with io.StringIO(content.decode("utf-8-sig"), newline="") as handle:
+            return self._transaction_repository.add_many(
+                parse_csv_transactions(handle), digest
+            )
 
     def get_all_transactions(self) -> list[Transaction]:
         """Return all transactions."""

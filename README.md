@@ -104,8 +104,8 @@ curl -X POST http://localhost:8000/budgets \
 Command: `uv run python profiling/profile_csv.py`
 
 - **Data size**: 50,000 rows, 1.62 MiB.
-- **Measured result**: 50,000 rows committed in 0.877 seconds with cProfile (local Python 3.13 run; timing varies by machine).
-- **Conclusion**: CSV parsing and SQLite insertion are measured together. Valid rows are streamed into a single transaction; invalid rows are skipped and database failures roll back the batch. Memory was not measured.
+- **Measured result**: 50,000 rows committed in 0.939 seconds with cProfile (local Python 3.13 run; timing varies by machine).
+- **Conclusion**: CSV parsing and SQLite insertion are measured together. The file is buffered for hashing; valid rows are streamed into a single transaction; invalid rows are skipped and database failures roll back the batch. Memory was not measured.
 
 ## Limitations
 
@@ -118,7 +118,7 @@ Command: `uv run python profiling/profile_csv.py`
 
 - **Object model and OOP** — `domain/models.py`: frozen dataclass, invariants in `__post_init__`, `__eq__`, `__hash__`.
 - **Composition and polymorphism** — `storage/protocols.py`: `Protocol` for repositories, dependency injection in service.
-- **Collections and protocols** — `utils/csv_importer.py`: generator for O(1) memory, context managers for DB connections.
+- **Collections and protocols** — `utils/csv_importer.py`: generator for row-by-row parsing (the file bytes are buffered for hashing), context managers for DB connections.
 - **Modules and packages** — `interfaces/cli.py` and `interfaces/api.py`: entry points, clear imports.
 - **Environments and dependencies** — `pyproject.toml`, `uv.lock`, `.env.example`.
 - **Typing and analysis** — All public functions annotated, `mypy` strict mode, `ruff` linter and formatter.
@@ -126,7 +126,7 @@ Command: `uv run python profiling/profile_csv.py`
 - **Testing and debugging** — `tests/`: unit, integration, E2E, regression test for CSV import.
 - **Logging** — `utils/logging_config.py`, logging in CLI and API, separate from stdout.
 - **Profiling** — `profiling/profile_csv.py`: `cProfile` measurement with conclusion.
-- **Git** — Tag `v2.0.0`, feature branch, PR #1, self-review in `SELF_REVIEW.md`.
+- **Git** — Release history (`v2.1.0` and the proposed `v2.2.0`), feature branches, reviewed pull requests, self-review in `SELF_REVIEW.md`.
 
 ## Bug Investigation
 
@@ -136,7 +136,7 @@ Command: `uv run python profiling/profile_csv.py`
 
 **Fix**: Reordered route declarations so that specific routes (like `/budgets/report/{month}`) are registered before general routes (like `/budgets/{category}/{month}`).
 
-**Regression test**: Added `test_cli_e2e_budget_workflow` to verify the correct route is matched.
+**Regression test**: `test_api_budget_report_route` verifies the specific HTTP route. `test_batch_rolls_back` separately verifies atomic database writes.
 
 ## Object Lifecycles
 
@@ -171,3 +171,23 @@ uv run expense-cli category delete Food
 REST: `POST /categories` with `{"name":"Food"}`, `GET /categories`, and
 `DELETE /categories/Food`. Duplicate names and deletion of categories referenced
 by transactions or budgets are rejected. Existing financial records are retained.
+
+## CSV through both interfaces (v2.2.0)
+
+```bash
+curl -X POST http://localhost:8000/csv/import -H "Content-Type: text/csv" --data-binary @demo_data.csv
+curl http://localhost:8000/csv/export -o output.csv
+```
+
+The API accepts a raw UTF-8 CSV body (not multipart); the CLI accepts a file.
+Both use the same import service. Required columns: amount, category, date,
+is_income; id is optional and ignored. Invalid rows are skipped and logged
+without logging their contents. Missing required headers reject the file.
+A SHA-256 digest of the exact file bytes is stored in SQLite in the same
+transaction as the valid rows. Importing the same bytes again returns zero
+new rows, including after restart or through the other interface. Database
+failures roll back both rows and digest. Different bytes are treated as a
+new batch; overlapping or edited files can still create duplicates. Files
+imported before this upgrade have no digest history. Deleting transactions
+does not reset import history. This is file-level, not transaction-level
+deduplication. The full file is buffered in memory; use trusted local files.

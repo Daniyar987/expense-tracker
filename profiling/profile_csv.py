@@ -18,7 +18,6 @@ from expense_tracker.storage.sqlite_repo import (
     SQLiteBudgetRepository,
     SQLiteTransactionRepository,
 )
-from expense_tracker.utils.csv_importer import parse_csv_transactions
 
 
 def generate_large_csv(path: str, num_rows: int = 50000) -> None:
@@ -49,9 +48,9 @@ def profile_import() -> None:
             )
             pr = cProfile.Profile()
             start = perf_counter()
-            with open(tmp_path, encoding="utf-8") as f:
+            with open(tmp_path, "rb") as f:
                 pr.enable()
-                count = service.import_transactions(parse_csv_transactions(f))
+                count = service.import_csv(f.read())
                 pr.disable()
             elapsed = perf_counter() - start
             assert count == num_rows
